@@ -5,6 +5,11 @@
 
 using namespace Rcpp;
 
+#ifdef RCPP_USE_GLOBAL_ROSTREAM
+Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
+Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
+#endif
+
 // dptm
 NumericMatrix dptm(NumericMatrix pts, NumericMatrix myMeans, NumericVector wgts, int ppDim, int kkMean, int nn);
 RcppExport SEXP _kamila_dptm(SEXP ptsSEXP, SEXP myMeansSEXP, SEXP wgtsSEXP, SEXP ppDimSEXP, SEXP kkMeanSEXP, SEXP nnSEXP) {
@@ -78,6 +83,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// calcCatLogLiks
+NumericMatrix calcCatLogLiks(IntegerMatrix catFactorNum, NumericVector catWeights, List logProbsCond_i);
+RcppExport SEXP _kamila_calcCatLogLiks(SEXP catFactorNumSEXP, SEXP catWeightsSEXP, SEXP logProbsCond_iSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type catFactorNum(catFactorNumSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type catWeights(catWeightsSEXP);
+    Rcpp::traits::input_parameter< List >::type logProbsCond_i(logProbsCond_iSEXP);
+    rcpp_result_gen = Rcpp::wrap(calcCatLogLiks(catFactorNum, catWeights, logProbsCond_i));
+    return rcpp_result_gen;
+END_RCPP
+}
 // aggregateMeans
 NumericMatrix aggregateMeans(NumericMatrix conVar, IntegerVector membNew, int kk);
 RcppExport SEXP _kamila_aggregateMeans(SEXP conVarSEXP, SEXP membNewSEXP, SEXP kkSEXP) {
@@ -103,6 +121,72 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type catBw(catBwSEXP);
     Rcpp::traits::input_parameter< int >::type kk(kkSEXP);
     rcpp_result_gen = Rcpp::wrap(jointTabSmoothedList(catFactorNum, membNew, numLev, catBw, kk));
+    return rcpp_result_gen;
+END_RCPP
+}
+// updateLogProbs
+List updateLogProbs(IntegerMatrix catFactorNum, IntegerVector membNew, IntegerVector numLev, double catBw, int kk);
+RcppExport SEXP _kamila_updateLogProbs(SEXP catFactorNumSEXP, SEXP membNewSEXP, SEXP numLevSEXP, SEXP catBwSEXP, SEXP kkSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type catFactorNum(catFactorNumSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type membNew(membNewSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type numLev(numLevSEXP);
+    Rcpp::traits::input_parameter< double >::type catBw(catBwSEXP);
+    Rcpp::traits::input_parameter< int >::type kk(kkSEXP);
+    rcpp_result_gen = Rcpp::wrap(updateLogProbs(catFactorNum, membNew, numLev, catBw, kk));
+    return rcpp_result_gen;
+END_RCPP
+}
+// interpRadialKde
+NumericVector interpRadialKde(NumericVector y, double maxEval, int pdim, NumericVector evalPoints, bool takeLog);
+RcppExport SEXP _kamila_interpRadialKde(SEXP ySEXP, SEXP maxEvalSEXP, SEXP pdimSEXP, SEXP evalPointsSEXP, SEXP takeLogSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< double >::type maxEval(maxEvalSEXP);
+    Rcpp::traits::input_parameter< int >::type pdim(pdimSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type evalPoints(evalPointsSEXP);
+    Rcpp::traits::input_parameter< bool >::type takeLog(takeLogSEXP);
+    rcpp_result_gen = Rcpp::wrap(interpRadialKde(y, maxEval, pdim, evalPoints, takeLog));
+    return rcpp_result_gen;
+END_RCPP
+}
+// calcPsCpp
+NumericVector calcPsCpp(IntegerVector testMemb, IntegerVector teIntoTr, int numClust);
+RcppExport SEXP _kamila_calcPsCpp(SEXP testMembSEXP, SEXP teIntoTrSEXP, SEXP numClustSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type testMemb(testMembSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type teIntoTr(teIntoTrSEXP);
+    Rcpp::traits::input_parameter< int >::type numClust(numClustSEXP);
+    rcpp_result_gen = Rcpp::wrap(calcPsCpp(testMemb, teIntoTr, numClust));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kamilaLoopCpp
+List kamilaLoopCpp(Nullable<NumericMatrix> conVarMat_, Nullable<IntegerMatrix> catFactorNum_, NumericVector conWeights, NumericVector catWeights, Nullable<NumericMatrix> initMeans_, Nullable<List> initLogProbs_, IntegerVector numLev, double catBw, int numClust, int maxIter, bool verbose, bool hasCon, bool hasCat);
+RcppExport SEXP _kamila_kamilaLoopCpp(SEXP conVarMat_SEXP, SEXP catFactorNum_SEXP, SEXP conWeightsSEXP, SEXP catWeightsSEXP, SEXP initMeans_SEXP, SEXP initLogProbs_SEXP, SEXP numLevSEXP, SEXP catBwSEXP, SEXP numClustSEXP, SEXP maxIterSEXP, SEXP verboseSEXP, SEXP hasConSEXP, SEXP hasCatSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Nullable<NumericMatrix> >::type conVarMat_(conVarMat_SEXP);
+    Rcpp::traits::input_parameter< Nullable<IntegerMatrix> >::type catFactorNum_(catFactorNum_SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type conWeights(conWeightsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type catWeights(catWeightsSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericMatrix> >::type initMeans_(initMeans_SEXP);
+    Rcpp::traits::input_parameter< Nullable<List> >::type initLogProbs_(initLogProbs_SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type numLev(numLevSEXP);
+    Rcpp::traits::input_parameter< double >::type catBw(catBwSEXP);
+    Rcpp::traits::input_parameter< int >::type numClust(numClustSEXP);
+    Rcpp::traits::input_parameter< int >::type maxIter(maxIterSEXP);
+    Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
+    Rcpp::traits::input_parameter< bool >::type hasCon(hasConSEXP);
+    Rcpp::traits::input_parameter< bool >::type hasCat(hasCatSEXP);
+    rcpp_result_gen = Rcpp::wrap(kamilaLoopCpp(conVarMat_, catFactorNum_, conWeights, catWeights, initMeans_, initLogProbs_, numLev, catBw, numClust, maxIter, verbose, hasCon, hasCat));
     return rcpp_result_gen;
 END_RCPP
 }

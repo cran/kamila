@@ -2,28 +2,31 @@
 % Please edit documentation in R/kamila.R
 \name{kamila}
 \alias{kamila}
-\title{KAMILA clustering of mixed-type data.}
+\title{KAMILA clustering of mixed-type, continuous-only, or categorical-only data.}
 \usage{
 kamila(
-  conVar,
-  catFactor,
+  conVar = NULL,
+  catFactor = NULL,
   numClust,
   numInit,
-  conWeights = rep(1, ncol(conVar)),
-  catWeights = rep(1, ncol(catFactor)),
+  conWeights = NULL,
+  catWeights = NULL,
   maxIter = 25,
   conInitMethod = "runif",
   catBw = 0.025,
   verbose = FALSE,
   calcNumClust = "none",
   numPredStrCvRun = 10,
-  predStrThresh = 0.8
+  predStrThresh = 0.8,
+  numCores = 1
 )
 }
 \arguments{
-\item{conVar}{A data frame of continuous variables.}
+\item{conVar}{An optional data frame of continuous variables. At least one of
+\code{conVar} or \code{catFactor} must be specified.}
 
-\item{catFactor}{A data frame of factors.}
+\item{catFactor}{An optional data frame of factors. At least one of
+\code{conVar} or \code{catFactor} must be specified.}
 
 \item{numClust}{The number of clusters returned by the algorithm.}
 
@@ -31,7 +34,7 @@ kamila(
 
 \item{conWeights}{A vector of continuous weights for the continuous variables.}
 
-\item{catWeights}{A vector of continuous weights for the categorical variables.}
+\item{catWeights}{A vector of weights for the categorical variables.}
 
 \item{maxIter}{The maximum number of iterations in each run.}
 
@@ -46,6 +49,11 @@ kamila(
 \item{numPredStrCvRun}{Numeric: Number of CV runs for prediction strength method. Ignored unless calcNumClust == 'ps'}
 
 \item{predStrThresh}{Numeric: Threshold for prediction strength method. Ignored unless calcNumClust == 'ps'}
+
+\item{numCores}{Numeric or cluster: Number of CPU cores to use for parallel
+execution, or a cluster object created by \code{parallel::makeCluster}.
+Defaults to 1 (sequential execution). Ignored unless
+\code{calcNumClust == 'ps'}.}
 }
 \value{
 A list with the following results objects:
@@ -61,7 +69,8 @@ A list with the following results objects:
 }
 \description{
 KAMILA is an iterative clustering method that equitably balances the
-contribution of continuous and categorical variables.
+contribution of continuous and categorical variables. It also natively
+supports continuous-only and categorical-only data.
 }
 \details{
 KAMILA (KAy-means for MIxed LArge data sets) is an iterative clustering
@@ -70,12 +79,25 @@ categorical variables. It uses a kernel density estimation technique to
 flexibly model spherical clusters in the continuous domain, and uses a
 multinomial model in the categorical domain.
 
+In addition to mixed-type data, KAMILA natively supports single-modality
+data:
+\itemize{
+  \item \strong{Continuous-only data}: When \code{catFactor = NULL}, KAMILA
+  clusters continuous data using semi-parametric radial kernel density
+  estimation (RKDE), selecting the best initialization via continuous
+  pseudo log-likelihood maximization.
+  \item \strong{Categorical-only data}: When \code{conVar = NULL}, KAMILA
+  clusters categorical data using fast C++ smoothed multinomial estimation,
+  selecting the best initialization via categorical log-likelihood
+  maximization.
+}
+
 Weighting scheme: If no weights are desired, set all weights to 1 (the
-default setting). Let a_1, ..., a_p denote the weights for p continuous 
+default setting). Let a_1, ..., a_p denote the weights for p continuous
 variables. Let b_1, ..., b_q denote the weights for q categorical variables.
- Currently, continuous weights are applied during the calculation of 
+Currently, continuous weights are applied during the calculation of
 Euclidean distance, as:
-Categorical weights are applied to the log-likelihoods obtained by the 
+Categorical weights are applied to the log-likelihoods obtained by the
 level probabilities given cluster membership as:
 Total log likelihood for the kth cluster is obtained by weighting the
 single continuous log-likelihood by the mean of all continuous weights
@@ -85,28 +107,56 @@ completely remove a variable's influence on the clustering; weights equal
 to 1 leave a variable's contribution unchanged. Weights between 0 and 1
 may not be comparable across continuous and categorical variables.
 Estimating the number of clusters: Default is no estimation method. Setting
-calcNumClust to 'ps' uses the prediction strength method of Tibshirani & 
+calcNumClust to 'ps' uses the prediction strength method of Tibshirani &
 Walther (J. of Comp. and Graphical Stats. 14(3), 2005). There is no perfect
 method for estimating the number of clusters; PS tends to give a smaller
 number than, say, BIC based methods for large sample sizes. The user must
 specify the number of cross-validation runs and the threshold for
 determining the number of clusters. The smaller the threshold, the larger
-the number of clusters selected.
+the number of clusters selected. Cluster pair co-membership evaluation is
+accelerated via an Rcpp routine (calcPsCpp) that calculates exact agreement
+proportions via contingency table partitioning in O(N + K^2) time and O(K^2)
+memory, which is mathematically and numerically identical to the pairwise
+formulation without creating an O(N^2) distance matrix.
+
+Prediction strength scores range from 0 to 1, reflecting cluster stability and
+reproducibility across cross-validation folds. Higher scores indicate greater
+cluster reproducibility. Relative differences in prediction strength scores across
+candidate values of \code{numClust} provide insight into cluster structure: a sharp
+drop in prediction strength when transitioning from \emph{k} to \emph{k+1} clusters
+suggests that \emph{k+1} creates unstable or arbitrary partitions. Following Tibshirani
+& Walther (2005), the largest candidate \emph{k} whose score (mean plus standard error)
+meets or exceeds \code{predStrThresh} is selected.
 }
 \examples{
 # Generate toy data set with poor quality categorical variables and good
 # quality continuous variables.
 set.seed(1)
-dat <- genMixedData(200, nConVar = 2, nCatVar = 2, nCatLevels = 4,
+dat <- genMixedData(200,
+  nConVar = 2, nCatVar = 2, nCatLevels = 4,
   nConWithErr = 2, nCatWithErr = 2, popProportions = c(.5, .5),
-  conErrLev = 0.3, catErrLev = 0.8)
+  conErrLev = 0.3, catErrLev = 0.8
+)
 catDf <- data.frame(apply(dat$catVars, 2, factor), stringsAsFactors = TRUE)
 conDf <- data.frame(scale(dat$conVars), stringsAsFactors = TRUE)
 
+# Standard KAMILA clustering with a specified number of clusters
 kamRes <- kamila(conDf, catDf, numClust = 2, numInit = 10)
-
 table(kamRes$finalMemb, dat$trueID)
+
+\dontrun{
+# KAMILA clustering with prediction strength estimation for number of clusters
+kamPsRes <- kamila(
+  conDf, catDf,
+  numClust = 2:4, numInit = 10,
+  calcNumClust = "ps", numPredStrCvRun = 10, predStrThresh = 0.8
+)
+kamPsRes$nClust$bestNClust
+table(kamPsRes$finalMemb, dat$trueID)
+}
 }
 \references{
-Foss A, Markatou M; kamila: Clustering Mixed-Type Data in R and Hadoop. Journal of Statistical Software, 83(13). 2018. doi: 10.18637/jss.v083.i13
+Foss A, Markatou M; kamila: Clustering Mixed-Type Data in R and
+  Hadoop. Journal of Statistical Software, 83(13). 2018.
+  doi: 10.18637/jss.v083.i13
 }

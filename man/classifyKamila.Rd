@@ -9,7 +9,10 @@ classifyKamila(obj, newData)
 \arguments{
 \item{obj}{An output object from the kamila function.}
 
-\item{newData}{A list of length 2, with first element a data frame of continuous variables, and second element a data frame of categorical factors.}
+\item{newData}{For mixed-type data, a list of length 2, with first element
+a data frame of continuous variables, and second element a data frame of
+categorical factors. For continuous-only or categorical-only models, either
+a single data frame or a list containing the single data frame.}
 }
 \value{
 An integer vector denoting cluster assignments of the new data points.
@@ -20,23 +23,26 @@ using the output object from the kamila function.
 }
 \details{
 A function that takes obj, the output from the kamila function, and newData,
-a list of length 2, where the first element is a data frame of continuous
-variables, and the second element is a data frame of categorical factors.
-Both data frames must have the same format as the original data used
-to construct the kamila clustering.
+which contains the new observations to classify. For mixed-type models,
+\code{newData} must be a list of length 2 (continuous data frame and
+categorical factor data frame). For single-modality models (continuous-only
+or categorical-only), \code{newData} can be supplied either as a data frame
+or as a list containing the single data frame.
 }
 \examples{
 # Generate toy data set
 set.seed(1234)
-dat1 <- genMixedData(400, nConVar = 2, nCatVar = 2, nCatLevels = 4,
-  nConWithErr = 2, nCatWithErr = 2, popProportions = c(.5,.5),
-  conErrLev = 0.2, catErrLev = 0.2)
+dat1 <- genMixedData(400,
+  nConVar = 2, nCatVar = 2, nCatLevels = 4,
+  nConWithErr = 2, nCatWithErr = 2, popProportions = c(.5, .5),
+  conErrLev = 0.2, catErrLev = 0.2
+)
 # Partition the data into training/test set
 trainingIds <- sample(nrow(dat1$conVars), size = 300, replace = FALSE)
-catTrain <- data.frame(apply(dat1$catVars[trainingIds,], 2, factor), stringsAsFactors = TRUE)
-conTrain <- data.frame(scale(dat1$conVars)[trainingIds,], stringsAsFactors = TRUE)
-catTest <- data.frame(apply(dat1$catVars[-trainingIds,], 2, factor), stringsAsFactors = TRUE)
-conTest <- data.frame(scale(dat1$conVars)[-trainingIds,], stringsAsFactors = TRUE)
+catTrain <- data.frame(apply(dat1$catVars[trainingIds, ], 2, factor), stringsAsFactors = TRUE)
+conTrain <- data.frame(scale(dat1$conVars)[trainingIds, ], stringsAsFactors = TRUE)
+catTest <- data.frame(apply(dat1$catVars[-trainingIds, ], 2, factor), stringsAsFactors = TRUE)
+conTest <- data.frame(scale(dat1$conVars)[-trainingIds, ], stringsAsFactors = TRUE)
 # Run the kamila clustering procedure on the training set
 kamilaObj <- kamila(conTrain, catTrain, numClust = 2, numInit = 10)
 table(dat1$trueID[trainingIds], kamilaObj$finalMemb)
@@ -45,5 +51,7 @@ kamilaPred <- classifyKamila(kamilaObj, list(conTest, catTest))
 table(dat1$trueID[-trainingIds], kamilaPred)
 }
 \references{
-Foss A, Markatou M; kamila: Clustering Mixed-Type Data in R and Hadoop. Journal of Statistical Software, 83(13). 2018. doi: 10.18637/jss.v083.i13
+Foss A, Markatou M; kamila: Clustering Mixed-Type Data in R and
+  Hadoop. Journal of Statistical Software, 83(13). 2018.
+  doi: 10.18637/jss.v083.i13
 }

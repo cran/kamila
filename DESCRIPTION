@@ -1,7 +1,7 @@
 Package: kamila
 Type: Package
-Version: 0.1.2
-Date: 2020-03-10
+Version: 0.2.0
+Date: 2026-09-18
 Authors@R: c(
     person("Alexander", "Foss", email = "alexanderhfoss@gmail.com",
            role = c("aut", "cre")),
@@ -25,13 +25,17 @@ Description: Implements methods for clustering mixed-type data,
   (2018) <doi:10.18637/jss.v083.i13>.
 Depends: R (>= 3.0.0)
 License: GPL-3 | file LICENSE
+Encoding: UTF-8
 URL: https://github.com/ahfoss/kamila
 BugReports: https://github.com/ahfoss/kamila/issues
-Imports: stats, abind, KernSmooth, gtools, Rcpp, plyr
+Imports: stats, parallel, KernSmooth, Rcpp
 LinkingTo: Rcpp
-Suggests: testthat, clustMD, ggplot2, Hmisc
-RoxygenNote: 7.1.0
+Suggests: testthat, withr, xml2, shiny, cluster, clustMixType, clustrd,
+        VarSelLCM, flexmix, mvtnorm, mclust, mixtools, MASS, pkgload,
+        covr
+Config/roxygen2/version: 8.1.0
+Config/testthat/edition: 3
 NeedsCompilation: yes
-Packaged: 2020-03-13 04:36:37 UTC; ahfoss
+Packaged: 2026-09-19 04:14:01 UTC; alexa
 Repository: CRAN
-Date/Publication: 2020-03-13 07:20:02 UTC
+Date/Publication: 2026-09-20 00:20:02 UTC
